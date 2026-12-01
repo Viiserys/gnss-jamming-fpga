@@ -22,17 +22,24 @@ if __name__ == "__main__":
     rng = np.random.default_rng(0)
     gps = gps_uret(N, 4, rng)
     gurultu = gurultu_uret(N, rng)
-    r = alinan_sinyal(gps, gurultu, -20) + jnr_ayarla(cw(N, fs, rng), 0)
+    j = cw(N, fs, rng)
 
-    f, t, Z = stft(r, fs=fs, nperseg=64, noverlap=0,
-                   return_onesided=False, boundary=None, padded=False)
-    Z = np.fft.fftshift(Z, axes=0)
-    f = np.fft.fftshift(f)
-    d = 20 * np.log10(np.abs(Z) + 1e-12)
-    print(d.shape)          # (64, 64) olmalı
+    fig, ax = plt.subplots(1, 3, figsize=(12, 4))
+    for i, jnr in enumerate([0, -10, -20]):
+        r = alinan_sinyal(gps, gurultu, -20) + jnr_ayarla(j, jnr)
 
-    plt.imshow(d, aspect="auto", origin="lower",
-               extent=[t[0]*1e3, t[-1]*1e3, f[0]/1e6, f[-1]/1e6])
-    plt.xlabel("zaman (ms)"); plt.ylabel("frekans (MHz)")
-    plt.colorbar(label="dB")
+        f, t, Z = stft(r, fs=fs, nperseg=64, noverlap=0,
+                       return_onesided=False, boundary=None, padded=False)
+        Z = np.fft.fftshift(Z, axes=0)
+        f = np.fft.fftshift(f)
+        d = 20 * np.log10(np.abs(Z) + 1e-12)
+
+        ax[i].imshow(d, aspect="auto", origin="lower", vmin=-40, vmax=0,
+                     extent=[t[0]*1e3, t[-1]*1e3, f[0]/1e6, f[-1]/1e6])
+        ax[i].set_title(f"JNR = {jnr} dB")
+        ax[i].set_xlabel("zaman (ms)")
+
+    ax[0].set_ylabel("frekans (MHz)")
+    fig.tight_layout()
+    fig.savefig("results/cw_jnr.png", dpi=150)
     plt.show()
