@@ -8,6 +8,20 @@ def cw(N, fs, rng):
     n = np.arange(N)
     return np.exp(1j * (2 * np.pi * f * n / fs + faz))
 
+def chirp(N, fs, rng):
+    f_bas = rng.uniform(-1.8e6, 1.8e6)
+    f_bitis = rng.uniform(-1.8e6, 1.8e6)
+    while abs(f_bitis - f_bas) < 0.5e6:
+        f_bitis = rng.uniform(-1.8e6, 1.8e6)
+    periyot = int(rng.uniform(50e-6, 500e-6) * fs)
+    n = np.arange(N)
+    testere_orani = (n % periyot ) / periyot
+    f_anlik = f_bas + (f_bitis - f_bas)*testere_orani
+    faz = 2*np.pi*np.cumsum(f_anlik) / fs
+    return np.exp(1j * faz)
+    
+
+
 
 def jnr_ayarla(j, jnr_db):
     P = np.mean(np.abs(j)**2)
@@ -22,7 +36,7 @@ if __name__ == "__main__":
     rng = np.random.default_rng(0)
     gps = gps_uret(N, 4, rng)
     gurultu = gurultu_uret(N, rng)
-    j = cw(N, fs, rng)
+    j = chirp(N, fs, rng)
 
     fig, ax = plt.subplots(1, 3, figsize=(12, 4))
     for i, jnr in enumerate([0, -10, -20]):
@@ -41,5 +55,6 @@ if __name__ == "__main__":
 
     ax[0].set_ylabel("frekans (MHz)")
     fig.tight_layout()
-    fig.savefig("results/cw_jnr.png", dpi=150)
+    fig.savefig("results/chirp_jnr.png", dpi=150)
     plt.show()
+    
