@@ -19,6 +19,15 @@ def chirp(N, fs, rng):
     f_anlik = f_bas + (f_bitis - f_bas)*testere_orani
     faz = 2*np.pi*np.cumsum(f_anlik) / fs
     return np.exp(1j * faz)
+
+def darbe(N, fs, rng):
+    ton = cw(N, fs, rng)
+    periyot = int(rng.uniform(100e-6, 500e-6) * fs)
+    doluluk_orani = rng.uniform(0.1, 0.5)
+    kayma = rng.integers(0, periyot)
+    n = np.arange(N)
+    kapi = ((n + kayma) % periyot) < doluluk_orani * periyot
+    return ton * kapi
     
 
 
@@ -36,7 +45,7 @@ if __name__ == "__main__":
     rng = np.random.default_rng(0)
     gps = gps_uret(N, 4, rng)
     gurultu = gurultu_uret(N, rng)
-    j = chirp(N, fs, rng)
+    j = darbe(N, fs, rng)
 
     fig, ax = plt.subplots(1, 3, figsize=(12, 4))
     for i, jnr in enumerate([0, -10, -20]):
@@ -55,6 +64,6 @@ if __name__ == "__main__":
 
     ax[0].set_ylabel("frekans (MHz)")
     fig.tight_layout()
-    fig.savefig("results/chirp_jnr.png", dpi=150)
+    fig.savefig("results/darbe_jnr.png", dpi=150)
     plt.show()
     
