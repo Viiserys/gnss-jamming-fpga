@@ -1,6 +1,6 @@
 import numpy as np
 from sinyal import gps_uret, gurultu_uret, alinan_sinyal, N, fs
-
+from scipy.signal import firwin, lfilter
 
 def cw(N, fs, rng):
     f = rng.uniform(-1.8e6, 1.8e6)
@@ -28,14 +28,24 @@ def darbe(N, fs, rng):
     n = np.arange(N)
     kapi = ((n + kayma) % periyot) < doluluk_orani * periyot
     return ton * kapi
-    
 
+def dar_bant(N, fs, rng):
+    fc = rng.uniform(-1.5e6, 1.5e6)
+    B =  rng.uniform(100e3, 500e3)  
+    h =  firwin(numtaps=129, cutoff=B/2, fs=fs)
+    n =  np.arange(N)
+    beyaz = rng.standard_normal(N+129) + 1j * rng.standard_normal(N+129)
+    dar = lfilter(h, 1.0, beyaz)[129:] 
+    kaydirma = dar * np.exp(1j*2*np.pi*fc*n/fs)
+    return kaydirma / np.sqrt(np.mean(np.abs(kaydirma)**2))
+    
 
 
 def jnr_ayarla(j, jnr_db):
     P = np.mean(np.abs(j)**2)
     guc_orani = 10 ** (jnr_db / 10)
     return j * np.sqrt(guc_orani / P)
+
 
 
 if __name__ == "__main__":
@@ -46,6 +56,7 @@ if __name__ == "__main__":
     gps = gps_uret(N, 4, rng)
     gurultu = gurultu_uret(N, rng)
     j = darbe(N, fs, rng)
+
 
     fig, ax = plt.subplots(1, 3, figsize=(12, 4))
     for i, jnr in enumerate([0, -10, -20]):
@@ -61,6 +72,13 @@ if __name__ == "__main__":
                      extent=[t[0]*1e3, t[-1]*1e3, f[0]/1e6, f[-1]/1e6])
         ax[i].set_title(f"JNR = {jnr} dB")
         ax[i].set_xlabel("zaman (ms)")
+
+    x = dar_bant(N, fs, rng)      # return edilen normalize sinyal x'e gelir
+    y = dar_bant(N, fs, rng)      # ikinci çağrı: farklı fc, B ve gürültü
+
+    print(len(x))                          # 4096
+    print(np.mean(np.abs(x)**2))           # ~1.0
+    print(x[0], y[0])                      # farklı olmalı
 
     ax[0].set_ylabel("frekans (MHz)")
     fig.tight_layout()
